@@ -1,0 +1,15 @@
+module.exports = {
+  ...require('./db'),
+  ...require('./auth'),
+  authenticate: require('./middleware/auth').authenticate,
+  authorize: require('./middleware/auth').authorize,
+  createAuditLog: require('./middleware/audit').createAuditLog,
+  buildPagination: require('./utils/pagination').buildPagination,
+  paginationMeta: require('./utils/pagination').paginationMeta,
+  createApp: require('./utils/app').createApp,
+  createGatewayApp: require('./utils/app').createGatewayApp,
+  startServer: require('./utils/server').startServer,
+  errorHandler: require('./utils/app').errorHandler,
+  createSwagger: require('./utils/swagger').createSwagger,
+  createConsolidatedSwagger: require('./utils/swagger').createConsolidatedSwagger,
+};

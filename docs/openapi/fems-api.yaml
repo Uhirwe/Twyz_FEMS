@@ -1,0 +1,706 @@
+openapi: 3.0.0
+info:
+  title: FEMS - Fire Extinguisher Management System API
+  version: 1.0.0
+  description: |
+    Consolidated RESTful API for the Fire Extinguisher Management System.
+    All routes are accessed through the API Gateway at `/api`.
+    Authenticate via JWT Bearer token unless marked as public.
+
+servers:
+  - url: http://localhost:3000/api
+    description: API Gateway (development)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, inspector, user] }
+        isActive: { type: boolean }
+
+    FireExtinguisher:
+      type: object
+      required: [serialNumber, location, type, size, installationDate, expiryDate]
+      properties:
+        serialNumber: { type: string }
+        location: { type: string }
+        type: { type: string, enum: [Water, CO2, Foam, 'Dry Chemical'] }
+        size: { type: string, enum: ['2.5 lbs', '5 lbs', '9 lbs', '12 lbs'] }
+        installationDate: { type: string, format: date }
+        expiryDate: { type: string, format: date }
+
+    Inspection:
+      type: object
+      properties:
+        extinguisherId: { type: string, format: uuid }
+        inspectorId: { type: string, format: uuid }
+        scheduledDate: { type: string, format: date }
+        scheduledTime: { type: string, example: '09:00' }
+        status: { type: string, enum: [pending, completed, cancelled, upcoming] }
+        notes: { type: string }
+
+    MaintenanceRecord:
+      type: object
+      required: [extinguisherId, actionTaken, dateOfAction]
+      properties:
+        extinguisherId: { type: string, format: uuid }
+        actionTaken: { type: string }
+        dateOfAction: { type: string, format: date }
+        conditionsNoted: { type: string }
+
+    ApiResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { type: object }
+
+    Pagination:
+      type: object
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+        hasNext: { type: boolean }
+        hasPrev: { type: boolean }
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      schema: { type: integer, default: 1 }
+    LimitParam:
+      name: limit
+      in: query
+      schema: { type: integer, default: 10 }
+
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a new user (User role)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName, email, password]
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, format: password, minLength: 8 }
+      responses:
+        '201': { description: User registered successfully }
+        '409': { description: Duplicate email }
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: User login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: Login successful with JWT tokens }
+        '401': { description: Invalid credentials }
+
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: User logout
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200': { description: Logout successful }
+
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Refresh access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200': { description: New access token issued }
+        '401': { description: Invalid refresh token }
+
+  /auth/forgot-password:
+    post:
+      tags: [Authentication]
+      summary: Request password reset OTP
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200': { description: OTP sent if account exists and is active }
+
+  /auth/verify-reset-otp:
+    post:
+      tags: [Authentication]
+      summary: Verify password reset OTP
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, otp]
+              properties:
+                email: { type: string, format: email }
+                otp: { type: string, pattern: '^\d{6}$' }
+      responses:
+        '200': { description: OTP valid }
+        '400': { description: Invalid or expired OTP }
+
+  /auth/reset-password:
+    post:
+      tags: [Authentication]
+      summary: Reset password with OTP
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, otp, password]
+              properties:
+                email: { type: string, format: email }
+                otp: { type: string }
+                password: { type: string, format: password }
+      responses:
+        '200': { description: Password reset successfully }
+        '400': { description: Invalid or expired OTP }
+
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get current authenticated user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Current user profile }
+        '401': { description: Unauthorized }
+
+  /users:
+    get:
+      tags: [Users]
+      summary: List users (Admin only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: role
+          in: query
+          schema: { type: string, enum: [admin, inspector, user] }
+      responses:
+        '200': { description: Paginated user list }
+        '403': { description: Access denied }
+
+  /users/inspectors:
+    post:
+      tags: [Users]
+      summary: Create inspector account (Admin only)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName, email, password]
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '201': { description: Inspector created; credentials emailed }
+
+  /users/admins:
+    post:
+      tags: [Users]
+      summary: Create admin account (Admin only)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName, email, password]
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '201': { description: Admin created }
+
+  /users/profile:
+    put:
+      tags: [Users]
+      summary: Update own profile
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+                email: { type: string, format: email }
+      responses:
+        '200': { description: Profile updated }
+
+  /users/change-password:
+    put:
+      tags: [Users]
+      summary: Change own password
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string }
+      responses:
+        '200': { description: Password changed }
+
+  /users/{id}:
+    get:
+      tags: [Users]
+      summary: Get user by ID
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: User details }
+        '404': { description: User not found }
+    put:
+      tags: [Users]
+      summary: Update user (Admin only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+                email: { type: string }
+                isActive: { type: boolean }
+      responses:
+        '200': { description: User updated }
+    delete:
+      tags: [Users]
+      summary: Deactivate user (Admin only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: User deactivated }
+
+  /extinguishers/meta:
+    get:
+      tags: [Fire Extinguishers]
+      summary: Get extinguisher type and size options
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Metadata for forms }
+
+  /extinguishers:
+    get:
+      tags: [Fire Extinguishers]
+      summary: List fire extinguishers (paginated, searchable)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: size
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Paginated extinguisher list }
+    post:
+      tags: [Fire Extinguishers]
+      summary: Register fire extinguisher (Admin only)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FireExtinguisher'
+      responses:
+        '201': { description: Extinguisher registered }
+        '403': { description: Access denied }
+
+  /extinguishers/{id}:
+    get:
+      tags: [Fire Extinguishers]
+      summary: Get extinguisher by ID
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Extinguisher details }
+        '404': { description: Not found }
+    put:
+      tags: [Fire Extinguishers]
+      summary: Update extinguisher (Admin only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FireExtinguisher'
+      responses:
+        '200': { description: Updated }
+    delete:
+      tags: [Fire Extinguishers]
+      summary: Delete extinguisher (Admin only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Deleted }
+
+  /extinguishers/{id}/report-issue:
+    post:
+      tags: [Fire Extinguishers]
+      summary: Report an issue with an extinguisher (User role)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description]
+              properties:
+                description: { type: string, minLength: 10 }
+      responses:
+        '201': { description: Issue reported }
+
+  /inspections:
+    get:
+      tags: [Inspections]
+      summary: List inspections (role-filtered)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: extinguisherId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Paginated inspections }
+    post:
+      tags: [Inspections]
+      summary: Schedule inspection (Admin) or request inspection (User)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Inspection'
+      responses:
+        '201': { description: Inspection scheduled or requested }
+        '403': { description: Access denied }
+
+  /inspections/{id}:
+    get:
+      tags: [Inspections]
+      summary: Get inspection by ID
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Inspection details }
+    put:
+      tags: [Inspections]
+      summary: Update inspection (Admin or assigned Inspector)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [pending, completed, cancelled, upcoming] }
+                notes: { type: string }
+                completedDate: { type: string, format: date }
+                inspectorId: { type: string, format: uuid }
+      responses:
+        '200': { description: Inspection updated }
+
+  /maintenance:
+    get:
+      tags: [Maintenance]
+      summary: List maintenance records
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: extinguisherId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Paginated maintenance records }
+    post:
+      tags: [Maintenance]
+      summary: Log maintenance activity (Admin or Inspector)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceRecord'
+      responses:
+        '201': { description: Maintenance logged }
+
+  /maintenance/{id}:
+    get:
+      tags: [Maintenance]
+      summary: Get maintenance record by ID
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Maintenance record details }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List user notifications
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          schema: { type: string, enum: [read, unread] }
+      responses:
+        '200': { description: Paginated notifications }
+
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Get unread notification count
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Unread count }
+
+  /notifications/{id}/read:
+    put:
+      tags: [Notifications]
+      summary: Mark notification as read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Notification marked read }
+
+  /notifications/read-all:
+    put:
+      tags: [Notifications]
+      summary: Mark all notifications as read
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: All notifications marked read }
+
+  /notifications/email-logs:
+    get:
+      tags: [Notifications]
+      summary: List email delivery logs (Admin only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200': { description: Paginated email logs }
+
+  /reports/inventory:
+    get:
+      tags: [Reports]
+      summary: Fire extinguisher inventory report
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: period
+          in: query
+          schema: { type: string, enum: [daily, monthly, yearly], default: daily }
+      responses:
+        '200': { description: Inventory statistics }
+
+  /reports/inspections:
+    get:
+      tags: [Reports]
+      summary: Inspection status report
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Pending, completed, and upcoming summary }
+
+  /reports/expired:
+    get:
+      tags: [Reports]
+      summary: Expired and expiring-soon extinguishers
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Expired and expiring soon lists }
+
+  /reports/maintenance:
+    get:
+      tags: [Reports]
+      summary: Maintenance history report
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200': { description: Paginated maintenance history }
+
+  /reports/audit-logs:
+    get:
+      tags: [Reports]
+      summary: System audit logs (Admin only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200': { description: Paginated audit trail }
+
+  /reports/export/{format}/{report}:
+    get:
+      tags: [Reports]
+      summary: Export report as PDF or CSV
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: format
+          in: path
+          required: true
+          schema: { type: string, enum: [pdf, csv] }
+        - name: report
+          in: path
+          required: true
+          schema: { type: string, enum: [inventory, inspections, expired, maintenance] }
+      responses:
+        '200':
+          description: File download
+          content:
+            application/pdf: {}
+            text/csv: {}

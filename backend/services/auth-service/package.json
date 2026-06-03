@@ -1,0 +1,13 @@
+{
+  "name": "@fems/auth-service",
+  "version": "1.0.0",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@fems/shared": "1.0.0",
+    "zod": "^3.24.2"
+  }
+}

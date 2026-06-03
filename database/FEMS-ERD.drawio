@@ -1,0 +1,105 @@
+<mxfile host="app.diagrams.net" modified="2026-06-03T12:00:00.000Z" agent="FEMS" version="22.1.0" type="device">
+  <diagram id="fems-erd" name="FEMS Database ERD">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- users -->
+        <mxCell id="users" value="&lt;b&gt;users&lt;/b&gt;&lt;hr&gt;id UUID PK&lt;br&gt;first_name VARCHAR(100)&lt;br&gt;last_name VARCHAR(100)&lt;br&gt;email VARCHAR(255) UK&lt;br&gt;password_hash VARCHAR(255)&lt;br&gt;role user_role&lt;br&gt;is_active BOOLEAN&lt;br&gt;created_at TIMESTAMPTZ&lt;br&gt;updated_at TIMESTAMPTZ" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="620" y="320" width="220" height="200" as="geometry" />
+        </mxCell>
+
+        <!-- password_reset_tokens -->
+        <mxCell id="password_reset_tokens" value="&lt;b&gt;password_reset_tokens&lt;/b&gt;&lt;hr&gt;id UUID PK&lt;br&gt;user_id UUID FK → users&lt;br&gt;otp_hash VARCHAR(255)&lt;br&gt;expires_at TIMESTAMPTZ&lt;br&gt;used BOOLEAN&lt;br&gt;created_at TIMESTAMPTZ" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="280" y="80" width="240" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- refresh_tokens -->
+        <mxCell id="refresh_tokens" value="&lt;b&gt;refresh_tokens&lt;/b&gt;&lt;hr&gt;id UUID PK&lt;br&gt;user_id UUID FK → users&lt;br&gt;token VARCHAR(500) UK&lt;br&gt;expires_at TIMESTAMPTZ&lt;br&gt;revoked BOOLEAN&lt;br&gt;created_at TIMESTAMPTZ" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="280" y="280" width="240" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- fire_extinguishers -->
+        <mxCell id="fire_extinguishers" value="&lt;b&gt;fire_extinguishers&lt;/b&gt;&lt;hr&gt;id UUID PK&lt;br&gt;serial_number VARCHAR(100) UK&lt;br&gt;location VARCHAR(255)&lt;br&gt;type extinguisher_type&lt;br&gt;size extinguisher_size&lt;br&gt;installation_date DATE&lt;br&gt;expiry_date DATE&lt;br&gt;status VARCHAR(50)&lt;br&gt;created_by UUID FK → users&lt;br&gt;created_at TIMESTAMPTZ&lt;br&gt;updated_at TIMESTAMPTZ" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="980" y="280" width="260" height="220" as="geometry" />
+        </mxCell>
+
+        <!-- inspections -->
+        <mxCell id="inspections" value="&lt;b&gt;inspections&lt;/b&gt;&lt;hr&gt;id UUID PK&lt;br&gt;extinguisher_id UUID FK&lt;br&gt;inspector_id UUID FK → users&lt;br&gt;scheduled_date DATE&lt;br&gt;scheduled_time TIME&lt;br&gt;completed_date DATE&lt;br&gt;status inspection_status&lt;br&gt;notes TEXT&lt;br&gt;created_by UUID FK → users&lt;br&gt;created_at TIMESTAMPTZ&lt;br&gt;updated_at TIMESTAMPTZ" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="980" y="560" width="260" height="220" as="geometry" />
+        </mxCell>
+
+        <!-- maintenance_records -->
+        <mxCell id="maintenance_records" value="&lt;b&gt;maintenance_records&lt;/b&gt;&lt;hr&gt;id UUID PK&lt;br&gt;extinguisher_id UUID FK&lt;br&gt;inspector_id UUID FK → users&lt;br&gt;action_taken TEXT&lt;br&gt;date_of_action DATE&lt;br&gt;conditions_noted TEXT&lt;br&gt;created_at TIMESTAMPTZ&lt;br&gt;updated_at TIMESTAMPTZ" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="980" y="820" width="260" height="180" as="geometry" />
+        </mxCell>
+
+        <!-- notifications -->
+        <mxCell id="notifications" value="&lt;b&gt;notifications&lt;/b&gt;&lt;hr&gt;id UUID PK&lt;br&gt;user_id UUID FK → users&lt;br&gt;message TEXT&lt;br&gt;status notification_status&lt;br&gt;type VARCHAR(50)&lt;br&gt;related_entity_type VARCHAR(50)&lt;br&gt;related_entity_id UUID&lt;br&gt;date_created TIMESTAMPTZ" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="280" y="520" width="240" height="170" as="geometry" />
+        </mxCell>
+
+        <!-- issue_reports -->
+        <mxCell id="issue_reports" value="&lt;b&gt;issue_reports&lt;/b&gt;&lt;hr&gt;id UUID PK&lt;br&gt;user_id UUID FK → users&lt;br&gt;extinguisher_id UUID FK&lt;br&gt;description TEXT&lt;br&gt;status VARCHAR(50)&lt;br&gt;created_at TIMESTAMPTZ" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="620" y="620" width="220" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- email_logs -->
+        <mxCell id="email_logs" value="&lt;b&gt;email_logs&lt;/b&gt;&lt;hr&gt;id UUID PK&lt;br&gt;recipient VARCHAR(255)&lt;br&gt;subject VARCHAR(255)&lt;br&gt;status email_status&lt;br&gt;error_message TEXT&lt;br&gt;related_entity_type VARCHAR(50)&lt;br&gt;related_entity_id UUID&lt;br&gt;created_at TIMESTAMPTZ" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="280" y="740" width="240" height="170" as="geometry" />
+        </mxCell>
+
+        <!-- audit_logs -->
+        <mxCell id="audit_logs" value="&lt;b&gt;audit_logs&lt;/b&gt;&lt;hr&gt;id UUID PK&lt;br&gt;user_id UUID FK → users&lt;br&gt;action audit_action&lt;br&gt;entity_type VARCHAR(100)&lt;br&gt;entity_id UUID&lt;br&gt;details JSONB&lt;br&gt;ip_address VARCHAR(45)&lt;br&gt;user_agent TEXT&lt;br&gt;created_at TIMESTAMPTZ" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="620" y="820" width="220" height="180" as="geometry" />
+        </mxCell>
+
+        <!-- Enums legend -->
+        <mxCell id="enums" value="&lt;b&gt;ENUMS&lt;/b&gt;&lt;hr&gt;user_role: admin, inspector, user&lt;br&gt;extinguisher_type: Water, CO2, Foam, Dry Chemical&lt;br&gt;extinguisher_size: 2.5/5/9/12 lbs&lt;br&gt;inspection_status: pending, completed, cancelled, upcoming&lt;br&gt;notification_status: unread, read, archived&lt;br&gt;email_status: sent, failed&lt;br&gt;audit_action: LOGIN, LOGOUT, CREATE, ..." style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#999999;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="200" height="180" as="geometry" />
+        </mxCell>
+
+        <!-- Relationships -->
+        <mxCell id="e1" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;exitX=0;exitY=0.25;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="users" target="password_reset_tokens">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="users" target="refresh_tokens">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="users" target="notifications">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="users" target="issue_reports">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="users" target="audit_logs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="endArrow=ERmany;startArrow=ERzeroToOne;html=1;rounded=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="users" target="fire_extinguishers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="fire_extinguishers" target="inspections">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="fire_extinguishers" target="maintenance_records">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="fire_extinguishers" target="issue_reports">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" style="endArrow=ERmany;startArrow=ERzeroToOne;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="1" source="users" target="inspections">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="users" target="maintenance_records">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Title -->
+        <mxCell id="title" value="&lt;h1&gt;FEMS — Fire Extinguisher Management System&lt;/h1&gt;&lt;p&gt;PostgreSQL Entity Relationship Diagram&lt;/p&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="480" y="20" width="500" height="50" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

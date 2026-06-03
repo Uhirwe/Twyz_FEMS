@@ -1,0 +1,32 @@
+{
+  "name": "fems",
+  "version": "1.0.0",
+  "description": "Fire Extinguisher Management System - Microservices Architecture",
+  "private": true,
+  "workspaces": [
+    "backend/shared",
+    "backend/api-gateway",
+    "backend/services/*",
+    "frontend"
+  ],
+  "scripts": {
+    "install:all": "npm install",
+    "dev": "concurrently \"npm run dev:gateway\" \"npm run dev:services\" \"npm run dev:frontend\"",
+    "predev": "node scripts/stop-backend.js",
+    "dev:gateway": "npm run dev --workspace=backend/api-gateway",
+    "dev:services": "concurrently \"npm run dev --workspace=backend/services/auth-service\" \"npm run dev --workspace=backend/services/user-service\" \"npm run dev --workspace=backend/services/extinguisher-service\" \"npm run dev --workspace=backend/services/inspection-service\" \"npm run dev --workspace=backend/services/maintenance-service\" \"npm run dev --workspace=backend/services/notification-service\" \"npm run dev --workspace=backend/services/reporting-service\"",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "stop:backend": "node scripts/stop-backend.js",
+    "db:init": "node database/init-db.js",
+    "db:migrate": "node database/run-migrate.js",
+    "db:migrate:otp": "node database/run-migrate-otp.js",
+    "db:seed": "node database/seed.js",
+    "db:export": "node database/export-db.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "bcryptjs": "^2.4.3",
+    "pg": "^8.13.3",
+    "dotenv": "^16.4.7"
+  }
+}
