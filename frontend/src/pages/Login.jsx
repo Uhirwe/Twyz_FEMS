@@ -134,12 +134,7 @@ export default function Login() {
             </Link>
           </p>
 
-          <div className="mt-8 rounded-xl bg-slate-100 p-4 text-xs text-slate-600">
-            <p className="font-semibold">Seeded Admin account:</p>
-            <p>Email: admin@fems.com</p>
-            <p>Password: Password123!</p>
-            <p className="mt-2 text-slate-500">Standard users register via Create Account. Inspectors and Admins are created by an Admin.</p>
-          </div>
+        
         </div>
       </div>
     </div>
